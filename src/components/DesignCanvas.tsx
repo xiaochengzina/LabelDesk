@@ -124,9 +124,11 @@ export function DesignCanvas(): JSX.Element {
         gridStepMm: doc.settings.gridStepMm,
         showMargin: true,
         marginMm: doc.settings.marginMm,
-        selectedIds,
-        hoverId,
-        marquee,
+        // 网格模板：坐标由排布决定，选中框/手柄画出来只会和实际字形错位，
+        // 所以只留纸张参考线
+        selectedIds: doc.grid ? [] : selectedIds,
+        hoverId: doc.grid ? null : hoverId,
+        marquee: doc.grid ? null : marquee,
       },
     });
   }, [doc, options, selectedIds, hoverId, marquee, widthPx, heightPx, dpr]);
@@ -195,6 +197,9 @@ export function DesignCanvas(): JSX.Element {
   const onPointerDown = useCallback(
     (event: React.PointerEvent<HTMLCanvasElement>) => {
       if (event.button !== 0) return;
+      // 网格模板只读：拖拽改的坐标不会被排布采用，与其让它「拖了没反应」，
+      // 不如一开始就不响应，编辑全在右侧数值面板。
+      if (doc.grid) return;
       const { xMm, yMm } = toMm(event);
       const target = event.currentTarget;
       target.setPointerCapture(event.pointerId);
@@ -276,6 +281,7 @@ export function DesignCanvas(): JSX.Element {
 
   const onPointerMove = useCallback(
     (event: React.PointerEvent<HTMLCanvasElement>) => {
+      if (doc.grid) return; // 网格模板只读，见 onPointerDown
       const drag = dragRef.current;
       const { xMm, yMm } = toMm(event);
 

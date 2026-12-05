@@ -13,6 +13,7 @@ import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialo
 import { DesignCanvas } from "./components/DesignCanvas";
 import { LeftPanel } from "./components/LeftPanel";
 import { PropertiesPanel } from "./components/PropertiesPanel";
+import { GridPanel } from "./components/GridPanel";
 import { PrintDialog } from "./components/PrintDialog";
 import { TemplateManager } from "./components/TemplateManager";
 import { VariablePanel } from "./components/VariablePanel";
@@ -543,7 +544,7 @@ function DesignWorkspace(): JSX.Element {
           {showVariables ? <VariablePanel onClose={() => setShowVariables(false)} /> : null}
         </section>
         <aside className="sidebar right">
-          <PropertiesPanel />
+          {doc.grid ? <GridPanel /> : <PropertiesPanel />}
         </aside>
       </main>
 
@@ -553,7 +554,9 @@ function DesignWorkspace(): JSX.Element {
           {templateId ? `（${templateId}）` : "（未保存）"}
         </span>
         <span>
-          元素 {doc.elements.length} · 选中 {selectedIds.length}
+          {doc.grid
+            ? `格子 ${doc.grid.cells.length} · ${doc.grid.rows.length} 行 × ${doc.grid.cols.length} 列（网格排布）`
+            : `元素 ${doc.elements.length} · 选中 ${selectedIds.length}`}
         </span>
         <span className="status-message">{status?.text ?? "就绪"}</span>
       </footer>

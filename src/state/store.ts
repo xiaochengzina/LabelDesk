@@ -10,6 +10,7 @@
 import { useSyncExternalStore } from "react";
 import type { LabelElement, LabelLayout } from "../model/types";
 import { createLayout } from "../model/types";
+import type { GridCell, GridSpec, GridTrack } from "../model/grid";
 
 export interface EditorState {
   doc: LabelLayout;
@@ -287,6 +288,22 @@ export function duplicateElements(ids: string[]): void {
 
 export function setLayoutSettings(patch: Partial<LabelLayout["settings"]>): void {
   commit((doc) => ({ ...doc, settings: { ...doc.settings, ...patch } }));
+}
+
+/**
+ * 网格版式的编辑入口。没有 grid 的（绝对定位）模板返回原文档本身，
+ * `commit` 见到同一对象就不压历史 —— 所以误调用不会留下空撤销记录。
+ */
+export function setGrid(patch: Partial<GridSpec>): void {
+  commit((doc) => (doc.grid ? { ...doc, grid: { ...doc.grid, ...patch } } : doc));
+}
+
+export function setGridTracks(which: "rows" | "cols", tracks: GridTrack[]): void {
+  commit((doc) => (doc.grid ? { ...doc, grid: { ...doc.grid, [which]: tracks } } : doc));
+}
+
+export function setGridCells(cells: GridCell[]): void {
+  commit((doc) => (doc.grid ? { ...doc, grid: { ...doc.grid, cells } } : doc));
 }
 
 export function setVariables(variables: Record<string, string>): void {

@@ -2183,3 +2183,23 @@ body.quick-window {
   border: 1px solid #f0dfa8;
   color: var(--warn) !important;
 }
+/* ---------------------------------------------------------------------------
+   网格编辑面板：坐标由排布决定，所以这里全是数值控件。
+   复用 .field-row / .section-title / .check-row，只补「一格一组」的外框。
+   ------------------------------------------------------------------------- */
+.cell-editor {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+}
+.cell-editor .field-row {
+  margin-top: 4px;
+}
+.cell-editor .field-row:first-child {
+  margin-top: 0;
+}
+.cell-editor .cell-name {
+  flex: 1 1 6rem;
+  min-width: 5rem;
+}
