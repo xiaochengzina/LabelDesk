@@ -11,7 +11,8 @@
 import type { LabelElement, LabelLayout } from "../model/types";
 import { mmToPx, hitTestRotated, rotatedCorners, type Rect } from "../model/units";
 import { getElementDefinition, type RenderContext } from "./elements";
-import { applyFlowFit } from "./flowfit";
+import { drawGrid } from "./griddraw";
+import type { GridLayoutResult } from "./grid";
 
 export interface RenderOptions {
   /** 目标 DPI，决定画布像素尺寸 */
@@ -108,7 +109,7 @@ export function renderLayout(
   ctx: CanvasRenderingContext2D,
   layout: LabelLayout,
   options: RenderOptions,
-): void {
+): GridLayoutResult | null {
   const rc = createRenderContext(ctx, layout, options);
   const widthPx = Math.round(mmToPx(layout.settings.widthMm, options.dpi));
   const heightPx = Math.round(mmToPx(layout.settings.heightMm, options.dpi));
@@ -128,11 +129,16 @@ export function renderLayout(
     ctx.translate(offsetX, offsetY);
   }
 
-  // 自适应排布在这里生效：预览、导出 PNG、驱动与原始指令打印都经过本函数，
-  // 所以「量出来的几何」和「打出来的几何」必然是同一份，不存在预览与打印不一致。
-  const elements = layout.fit?.enabled ? applyFlowFit(layout, rc) : layout.elements;
-  for (const element of elements) {
-    drawElement(ctx, element, rc);
+  // 网格版式在这里接管：预览、导出 PNG、驱动与原始指令打印都只经过本函数，
+  // 所以「排布算出来的几何」和「打出来的几何」必然是同一份。
+  // 有 grid 就以它为准，`elements` 不再参与绘制 —— 两套坐标不能同时是权威。
+  let gridResult: GridLayoutResult | null = null;
+  if (layout.grid) {
+    gridResult = drawGrid(ctx, layout, rc);
+  } else {
+    for (const element of layout.elements) {
+      drawElement(ctx, element, rc);
+    }
   }
 
   // 叠加层不能跟着内容偏移，否则选中框会与元素错位
@@ -141,6 +147,7 @@ export function renderLayout(
     drawOverlay(ctx, layout, options, widthPx, heightPx);
   }
   ctx.restore();
+  return gridResult;
 }
 
 function drawOverlay(

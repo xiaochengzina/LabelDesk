@@ -5,6 +5,8 @@
  * 也是它比像素方案更可靠的原因：同一个模板在 203dpi / 300dpi 打印机上物理尺寸一致。
  */
 
+import type { GridSpec } from "./grid";
+
 export const LAYOUT_FORMAT_VERSION = 1;
 
 /** 常用标签纸规格，方便快速新建。 */
@@ -86,12 +88,6 @@ export interface TextProps {
   letterSpacingPt: number;
   /** 自动缩小字号以塞进元素框，避免文字被裁切 */
   autoShrink: boolean;
-  /**
-   * 自适应排布时的字号上下限（pt）。
-   * 只有模板开了 `fit` 才用到；留空则按基准字号 ±50% 推。
-   */
-  fitMaxPt?: number;
-  fitMinPt?: number;
   /** 超出框时是否裁切 */
   clip: boolean;
 }
@@ -233,42 +229,11 @@ export interface TemplateField {
 }
 
 /**
- * 自适应流式排布。
- *
- * 与元素自带的 `autoShrink` 的区别是「联合」的：整张标签的所有行共用一个缩放系数，
- * 字号与行距一起变——内容少时把空隙摊开、字号放到各自上限（撑满），
- * 内容多时整体一起缩，缩到下限仍放不下才逐行截断加省略号。
- * 元素的坐标由这里推导，不再由设计器手调（因此这类模板的元素建议锁住）。
+ * 版式来源二选一，但**只允许一个是权威**：
+ * - `grid` 存在时，坐标、字号、行距全部由网格引擎决定，`elements` 不再参与绘制
+ *   （绝对定位与自适应不可能同时是权威，所以网格模板在设计器里是只读预览）。
+ * - 没有 `grid` 时，走历史的绝对元素模型（旧版式，本项目实际没有存量用户模板）。
  */
-export interface FlowFit {
-  enabled: boolean;
-  /** 行堆叠方向：y = 横排文字逐行往下堆；x = 竖排（文字沿短边、行沿长边排开） */
-  axis: "x" | "y";
-  /** 竖排时文字的阅读朝向（顺时针角度），仅 axis = "x" 用到 */
-  rotation: 90 | 270;
-  /** 四周留白（毫米） */
-  paddingMm: number;
-  /** 基准行距（毫米），随整体系数一起缩 */
-  gapMm: number;
-  /** 内容少时是否撑满 */
-  fill: boolean;
-  /** 整体缩小的下限倍数（0.55 = 缩到基准字号的 55%） */
-  minScale: number;
-  /** 撑满时的上限倍数 */
-  maxScale: number;
-}
-
-export const DEFAULT_FLOW_FIT: FlowFit = {
-  enabled: false,
-  axis: "y",
-  rotation: 270,
-  paddingMm: 2,
-  gapMm: 0.9,
-  fill: true,
-  minScale: 0.55,
-  maxScale: 2.4,
-};
-
 export interface LabelLayout {
   version: number;
   id: string;
@@ -277,8 +242,8 @@ export interface LabelLayout {
   note: string;
   settings: LabelSettings;
   elements: LabelElement[];
-  /** 自适应流式排布；开启后元素坐标由排布结果推导 */
-  fit?: FlowFit;
+  /** 网格版式：存在时它是唯一的坐标权威，`elements` 不再参与绘制 */
+  grid?: GridSpec;
   /** 打印参数（按打印机保存最近一次使用的配置） */
   printer?: PrinterProfile;
   /** 变量默认值，可在打印时覆盖 */

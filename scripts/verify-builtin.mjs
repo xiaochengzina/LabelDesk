@@ -65,16 +65,18 @@ console.log("\n[3] 读取：内置来自代码，用户模板不受影响");
 
   const layout = builtinLayoutById(NOTEBOOK_TEMPLATE_ID);
   check("内置读得到", !!layout && layout.id === NOTEBOOK_TEMPLATE_ID);
-  check("读出来就开了自适应竖排", layout?.fit?.enabled === true && layout?.fit?.axis === "x");
-  check("元素齐全（9 行 + 分隔线）", layout?.elements?.length === 10, String(layout?.elements?.length));
+  check("读出来就是网格版式（竖排 270°）", !!layout?.grid && layout.grid.rotation === 270);
+  check("网格没有绝对元素（坐标只有一个来源）", Array.isArray(layout?.elements) && layout.elements.length === 0);
+  check("格子齐全：9 行文字 + 1 条分隔线", layout?.grid?.cells?.length === 10, String(layout?.grid?.cells?.length));
+  check("轨道数与格子对得上", layout?.grid?.rows?.length === 10, String(layout?.grid?.rows?.length));
   check("字段映射 12 列", (layout?.fields ?? []).length === 12);
   check("非内置 id 返回 null（交给磁盘去读）", builtinLayoutById("我的货架标") === null);
 
   const again = builtinLayoutById(NOTEBOOK_TEMPLATE_ID);
-  check("每次返回新副本", again !== layout && again.elements !== layout.elements);
-  again.elements[0].name = "被改坏的名字";
+  check("每次返回新副本", again !== layout && again.grid?.cells !== layout.grid?.cells);
+  again.grid.cells[0].name = "被改坏的名字";
   const third = builtinLayoutById(NOTEBOOK_TEMPLATE_ID);
-  check("改一份不污染下一份", third.elements[0].name === "型号", third.elements[0].name);
+  check("改一份不污染下一份", third.grid.cells[0].name === "型号", third.grid.cells[0].name);
 }
 
 // ---------------------------------------------------------------------------

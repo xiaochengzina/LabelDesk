@@ -33,6 +33,7 @@ import {
   type PrinterInfo,
 } from "../api/backend";
 import { renderToDataUrl } from "../renderer/renderer";
+import { gridProblems } from "../renderer/gridproblems";
 import { mmToPx } from "../model/units";
 import { setStatus } from "../state/store";
 import { Icon } from "./Icon";
@@ -320,6 +321,12 @@ export function FillPrintPanel({ onOpenDesigner, prefill, onPrefillConsumed }: P
     setError(null);
     setLastResult(null);
     try {
+      // 放不下就不出纸：标签贴上去撕不下来，印一张内容残缺的比不打更糟。
+      const problems = gridProblems(layout, effectiveVariables, profile.dpi);
+      if (problems.length) {
+        setError(problems.map((p) => p.display).join("；"));
+        return;
+      }
       const dataUrl = renderToDataUrl(layout, {
         dpi: profile.dpi,
         variables: effectiveVariables,

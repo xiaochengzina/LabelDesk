@@ -16,15 +16,14 @@
     "verify:qr": "node scripts/verify-qr.mjs",
     "verify:variables": "node --import ./scripts/loader-register.mjs scripts/verify-variables.mjs",
     "verify:fill": "node --import ./scripts/loader-register.mjs scripts/verify-fill.mjs",
+    "verify:grid": "node --import ./scripts/loader-register.mjs scripts/verify-grid.mjs",
+    "verify:builtin": "node --import ./scripts/loader-register.mjs scripts/verify-builtin.mjs",
     "verify:dpi": "node --import ./scripts/loader-register.mjs scripts/verify-dpi.mjs",
     "verify:history": "node --import ./scripts/loader-register.mjs scripts/verify-history.mjs",
-    "verify:flowfit": "node --import ./scripts/loader-register.mjs scripts/verify-flowfit.mjs",
     "verify:qrmatrix": "node --import ./scripts/loader-register.mjs scripts/verify-qr-matrix.mjs",
-    "verify:render": "node --import ./scripts/loader-register.mjs scripts/e2e-print.mjs",
-    "verify:all": "npm run typecheck && npm run verify:1d && npm run verify:qr && npm run verify:variables && npm run verify:fill && npm run verify:flowfit && npm run verify:builtin && npm run verify:dpi && npm run verify:history && npm run verify:qrmatrix",
+    "verify:all": "npm run typecheck && npm run verify:1d && npm run verify:qr && npm run verify:variables && npm run verify:fill && npm run verify:grid && npm run verify:builtin && npm run verify:dpi && npm run verify:history && npm run verify:qrmatrix",
     "sample:template": "node scripts/make-sample-template.mjs",
-    "sample:preview": "node --import ./scripts/loader-register.mjs scripts/preview-template.mjs",
-    "verify:builtin": "node --import ./scripts/loader-register.mjs scripts/verify-builtin.mjs"
+    "sample:preview": "node --import ./scripts/loader-register.mjs scripts/preview-template.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.2",

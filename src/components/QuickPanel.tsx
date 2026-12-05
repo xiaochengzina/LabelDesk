@@ -30,6 +30,7 @@ import { formatHoursAgo, useDuplicateGuard } from "../model/printHistory";
 import { mmToPx } from "../model/units";
 import { DEFAULT_PRINTER_PROFILE, type LabelLayout } from "../model/types";
 import { renderToDataUrl } from "../renderer/renderer";
+import { gridProblems } from "../renderer/gridproblems";
 import { Icon } from "./Icon";
 
 interface TemplateChoice {
@@ -140,6 +141,13 @@ export function QuickPanel(): JSX.Element {
     setBusy(true);
     setMessage(null);
     try {
+      // 放不下就不出纸：标签贴上去撕不下来，印一张内容残缺的比不打更糟。
+      // 判据与绘制用的是同一个引擎、同一个 DPI，不会出现「预览说行、真机说不行」。
+      const problems = gridProblems(layout, { ...layout.variables, ...fill.variables }, profile.dpi);
+      if (problems.length) {
+        setMessage({ kind: "err", text: problems.map((p) => p.display).join("；") });
+        return;
+      }
       const dataUrl = renderToDataUrl(layout, {
         dpi: profile.dpi,
         variables: { ...layout.variables, ...fill.variables },
