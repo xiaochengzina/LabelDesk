@@ -139,5 +139,48 @@ console.log("\n=== 从模板变量自动生成映射 ===");
   );
 }
 
+// ---------------------------------------------------------------------------
+// 9. 真实 Excel 复制的两个坑：行尾空列被吃掉、Alt+Enter 跨行单元格劈行
+// ---------------------------------------------------------------------------
+console.log("\n9. 行尾空列与引号跨行单元格");
+{
+  const layout9 = createLayout("Excel 粘贴", { widthMm: 50, heightMm: 30 });
+  layout9.fields = [
+    { column: 0, label: "日期", variable: "日期", sample: "" },
+    { column: 1, label: "型号", variable: "型号", sample: "" },
+    { column: 2, label: "配置", variable: "配置", sample: "" },
+    { column: 3, label: "序列号", variable: "SN", sample: "" },
+    { column: 4, label: "备注", variable: "备注", sample: "" },
+  ];
+
+  const trailing = parseRow("12日\tR7000\t16+1T\tQM2HE\t\t\t", 5);
+  check("行尾空列不被 trim 吃掉", trailing.cells.length === 7, `实际 ${trailing.cells.length} 列`);
+  check("前 4 列取值正确", trailing.cells.slice(0, 4).join("|") === "12日|R7000|16+1T|QM2HE",
+    trailing.cells.join("|"));
+
+  const quoted = parseRow('12日\tR7000\t"16G+512G\nSSD"\tQM2HE\t自提', 5);
+  check("引号内的换行不把一行劈成两行", quoted.cells.length === 5, `实际 ${quoted.cells.length} 列`);
+  check("跨行单元格合成一个值", quoted.cells[2] === "16G+512G SSD", JSON.stringify(quoted.cells[2]));
+  check("后面的列没跟着错位", quoted.cells[3] === "QM2HE" && quoted.cells[4] === "自提", quoted.cells.join("|"));
+
+  const fill = buildFill(layout9, '12日\tR7000\t"16G+512G\nSSD"\tQM2HE\t自提');
+  check("buildFill 填上全部 5 个变量", Object.keys(fill.variables).length === 5, JSON.stringify(fill.variables));
+  check("跨行单元格不触发列数告警", fill.warnings.length === 0, fill.warnings.join(" / "));
+
+  const qt = parseRow('"A\tB"\tC', 2);
+  check("引号内的制表符不分列", qt.cells.length === 2 && qt.cells[0] === "A\tB", JSON.stringify(qt.cells));
+
+  const esc = parseRow('"他说""好"""\tC', 2);
+  check("连续两个引号还原成一个", esc.cells[0] === '他说"好"', JSON.stringify(esc.cells[0]));
+
+  const mid = parseRow('他说"好"\tC', 2);
+  check("单元格中间的引号按原样保留", mid.cells[0] === '他说"好"', JSON.stringify(mid.cells));
+
+  // 多行粘贴：只取第一行（操作员一次粘一行），引号跨行也不能把第二台机器的数据带进来
+  const twoRows = parseRow('12日\tR7000\t"16G\nSSD"\tQM2HE\t自提\n13日\tX1C9\t8+256\tPF3AB\t到付', 5);
+  check("多行粘贴只取第一行且列数正确", twoRows.cells.length === 5 && twoRows.cells[1] === "R7000",
+    twoRows.cells.join("|"));
+}
+
 console.log(`\n结果：${pass} 通过 / ${fail} 失败\n`);
 process.exit(fail === 0 ? 0 : 1);

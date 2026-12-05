@@ -40,16 +40,62 @@ export interface FillResult {
 
 /**
  * 归一化粘贴内容：
- * - 去掉首尾空白与 BOM
+ * - 去掉 BOM
  * - 全角空格换成半角（中文输入法下容易混入）
  * - 统一换行符
+ * - 只清首尾的空白，**不动制表符**：制表符是列分隔符，掉了就等于少了几列。
+ *   Excel 复制整行时行尾常带一串空单元格，原先的 `.trim()` 会把它们抹掉，
+ *   于是靠后的字段（备注、回收人）报「粘贴内容只有 N 列」甚至静默变空。
  */
 function normalize(raw: string): string {
   return raw
     .replace(/^\uFEFF/, "")
     .replace(/\u3000/g, " ")
     .replace(/\r\n?/g, "\n")
-    .trim();
+    .replace(/^[^\S\t]+|[^\S\t]+$/g, "");
+}
+
+/**
+ * 取出第一「行」并按制表符切成单元格，认双引号。
+ *
+ * Excel 里用 Alt+Enter 换过行的单元格，复制出来是 `"16G+512G↵SSD"` 这种
+ * 带引号的跨行文本。按物理行切分会把一行劈成两行：前半截只剩前面几列，
+ * 价格/序列号/回收人整体跑到下一行去 —— 看起来就是「除了第一张，
+ * 后面的标签少半截」。引号内的换行折叠成一个空格，标签上照常排。
+ */
+export function firstRowCells(text: string): string[] {
+  const cells: string[] = [];
+  let cur = "";
+  let quoted = false;
+  const push = (): void => {
+    cells.push(cur.replace(/\s*\n\s*/g, " ").trim());
+    cur = "";
+  };
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch !== '"') cur += ch;
+      else if (text[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else quoted = false;
+      continue;
+    }
+    // 只有出现在单元格开头的引号才算引用标记，`他说"好"` 这种照常保留
+    if (ch === '"' && cur === "") {
+      quoted = true;
+      continue;
+    }
+    if (ch === "\t") {
+      push();
+      continue;
+    }
+    if (ch === "\n") break;
+    cur += ch;
+  }
+  push();
+  return cells;
 }
 
 /**
@@ -64,10 +110,9 @@ export function parseRow(raw: string, expectedColumns: number): ParsedRow | null
   const text = normalize(raw);
   if (!text) return null;
 
-  // 1) 制表符：Excel 复制的标准形态，最可信
+  // 1) 制表符：Excel 复制的标准形态，最可信。引号内的换行不算换行
   if (text.includes("\t")) {
-    const firstLine = text.split("\n").find((l) => l.trim().length > 0) ?? text;
-    return { cells: firstLine.split("\t").map((c) => c.trim()), separator: "tab" };
+    return { cells: firstRowCells(text), separator: "tab" };
   }
 
   // 2) 逗号：仅在列数吻合时才采用，否则视为内容中的普通字符
