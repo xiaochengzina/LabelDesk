@@ -144,6 +144,25 @@ export function buildFill(layout: LabelLayout, raw: string): FillResult | null {
 }
 
 /**
+ * 把解析结果并入变量表。
+ *
+ * `skip` 列只占列位、不填变量 —— 这条规则必须只有这一处实现。
+ * 之前「打印用的变量表」和「查重用的变量表」各写了一遍，打印那份漏判 skip，
+ * 结果是在字段映射里标成忽略的列（比如默认不印的价格）照样被粘贴值填上印出来。
+ */
+export function applyFillVariables(
+  base: Record<string, string>,
+  values: FieldValue[],
+): Record<string, string> {
+  const out = { ...base };
+  for (const item of values) {
+    if (item.field.skip || !item.field.variable) continue;
+    out[item.field.variable] = item.value;
+  }
+  return out;
+}
+
+/**
  * 从模板中推断字段定义（管理员一键初始化用）。
  *
  * 依据是模板里已定义的变量顺序：元素在画布上的阅读顺序（先上后下、再左到右）

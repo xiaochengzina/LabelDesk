@@ -2203,3 +2203,40 @@ body.quick-window {
   flex: 1 1 6rem;
   min-width: 5rem;
 }
+
+/* 网格版式在左栏只列格子（增删改在右侧面板），避免继续教人「拖动摆位」 */
+.cell-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+.cell-list-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+  padding: 3px 4px;
+  border-radius: 4px;
+}
+.cell-list-row:nth-child(odd) {
+  background: #f7f9fc;
+}
+.cell-list-idx {
+  color: #889;
+  width: 1.6em;
+  text-align: right;
+  flex: none;
+}
+.cell-list-name {
+  color: #445;
+  font-weight: 600;
+  flex: none;
+}
+.cell-list-text {
+  color: #778;
+  font-family: Consolas, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

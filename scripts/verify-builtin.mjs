@@ -9,7 +9,7 @@
  */
 const { NOTEBOOK_TEMPLATE_ID, notebookTemplate } = await import("../src/templates/notebook.ts");
 const { mergeTemplateList, builtinLayoutById, builtinGuard, isBuiltinTemplate } = await import("../src/templates/registry.ts");
-const { buildFill, serialCandidates } = await import("../src/model/fill.ts");
+const { buildFill, serialCandidates, applyFillVariables } = await import("../src/model/fill.ts");
 
 let pass = 0;
 let fail = 0;
@@ -110,6 +110,22 @@ console.log("\n[5] 内置版式接得上真实解析与判重");
     serialCandidates(fill).join(","));
   check("型号不会被误当成判重标识", !serialCandidates(fill).includes("R7000"),
     serialCandidates(fill).join(","));
+
+  // skip 规则只允许有一处实现：合并进示例变量后，被忽略的列也不许把示例值顶掉
+  const merged = applyFillVariables(layout.variables, fill.values);
+  check("skip 列不覆盖示例变量（价格仍是空）",
+    merged["价格"] === "" && merged["回收人"] === "" && merged["备注"] === "",
+    JSON.stringify({ 价格: merged["价格"], 回收人: merged["回收人"], 备注: merged["备注"] }));
+  check("非 skip 列照常填入", merged["型号"] === "R7000" && merged["SN"] === "QM2HE");
+  check("内置版式三个默认不印字段的示例值为空（预览与打印才一致）",
+    layout.variables["价格"] === "" && layout.variables["回收人"] === "" && layout.variables["备注"] === "");
+
+  const allOn = notebookTemplate();
+  for (const f of allOn.fields) if (f.variable) f.skip = false;
+  const mergedAll = applyFillVariables(allOn.variables, buildFill(allOn, row).values);
+  check("取消忽略后三列就回来了",
+    mergedAll["价格"] === "5000" && mergedAll["回收人"] === "曹文" && mergedAll["备注"] === "自提 扣AC 修屏",
+    JSON.stringify({ 价格: mergedAll["价格"], 回收人: mergedAll["回收人"] }));
 }
 
 console.log(`\n结果：${pass} 通过 / ${fail} 失败`);

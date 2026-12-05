@@ -25,7 +25,7 @@ globalThis.document = { createElement: () => createCanvas(1, 1) };
 
 const { notebookTemplate, NOTEBOOK_TEMPLATE_ID } = await import("../src/templates/notebook.ts");
 const { layoutGrid } = await import("../src/renderer/grid.ts");
-const { gridProblems } = await import("../src/renderer/gridproblems.ts");
+const { gridProblems, gridInspect } = await import("../src/renderer/gridproblems.ts");
 const { createRenderContext, renderToDataUrl } = await import("../src/renderer/renderer.ts");
 const { buildFill } = await import("../src/model/fill.ts");
 const { gridIssues, readingFrame } = await import("../src/model/grid.ts");
@@ -89,6 +89,18 @@ console.log("\n[2] 撑满 / 缩小 / 硬失败");
 
   const long = run(layout, ROW_LONG);
   check("内容长时系数 < 1（整体缩）", long.scale < 0.999, `scale=${long.scale.toFixed(3)}`);
+
+  // 撑满的红线：折行只是让行变高、总高度照样「放得下」，
+  // 只看总高度就会把字号撑到把 `CPU R7-7840` 这种词拆成两行。
+  const samples = gridInspect(layout, layout.variables, DPI);
+  check("示例值撑满时也没有一行被拆开",
+    samples.cells.filter((c) => c.rows > 1).length === 0,
+    samples.cells.filter((c) => c.rows > 1).map((c) => `${c.cell.name ?? c.cell.id}:${c.rows}行@${c.dots}点`).join("、") +
+      ` scale=${samples.scale.toFixed(3)}`);
+  check("撑满时同样没有一行被拆开（真实一行数据）",
+    short.cells.filter((c) => c.rows > 1).length === 0,
+    short.cells.filter((c) => c.rows > 1).map((c) => `${c.cell.name ?? c.cell.id}:${c.rows}行@${c.dots}点`).join("、") +
+      ` scale=${short.scale.toFixed(3)}`);
   check("缩得下来就不该报错", long.errors.length === 0, long.errors.map((e) => e.message).join(" / "));
 
   const bad = run(layout, ROW_IMPOSSIBLE);

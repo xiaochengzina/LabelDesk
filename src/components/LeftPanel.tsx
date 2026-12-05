@@ -58,8 +58,7 @@ function ElementPalette(): JSX.Element {
   const doc = useEditor((s) => s.doc);
   const definitions = listElementDefinitions();
 
-  const add = (type: ElementType) => {
-    const def = listElementDefinitions().find((d) => d.type === type);
+  const add = (type: ElementType) => {    const def = listElementDefinitions().find((d) => d.type === type);
     if (!def) return;
     const element = def.create() as LabelElement;
     // 放到已有元素下方；空间不足时换到右侧，避免新建元素互相盖住
@@ -76,6 +75,28 @@ function ElementPalette(): JSX.Element {
     if (element.widthMm > maxW) element.widthMm = Math.max(2, maxW);
     addElement(element);
   };
+
+  // 网格版式没有「添加元素」这回事：格子由右侧面板管理，画布只读。
+  // 这里如果照旧显示那五个按钮和「拖动摆位」，就是在教一件不会生效的操作。
+  if (doc.grid) {
+    return (
+      <>
+        <div className="section-title">网格格子</div>
+        <div className="cell-list">
+          {doc.grid.cells.map((cell, i) => (
+            <div className="cell-list-row" key={cell.id}>
+              <span className="cell-list-idx">{i + 1}</span>
+              <span className="cell-list-name">{cell.name ?? cell.id}</span>
+              <span className="cell-list-text">{cell.text ?? cell.value ?? ""}</span>
+            </div>
+          ))}
+        </div>
+        <div className="hint element-hint">
+          网格版式的格子在右侧「网格」面板里增删改。画布是只读预览，拖动不会改变结果。
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
@@ -108,6 +129,9 @@ function LayerList(): JSX.Element {
   const items = useMemo(() => [...doc.elements].reverse(), [doc.elements]);
 
   if (items.length === 0) {
+    if (doc.grid) {
+      return <div className="empty-hint">网格版式没有图层概念：行序就是格子的排列顺序，在右侧「网格」面板里调整。</div>;
+    }
     return <div className="empty-hint">还没有元素。切到「元素」标签添加第一个吧。</div>;
   }
 

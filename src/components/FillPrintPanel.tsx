@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { JSX } from "react";
 import type { LabelLayout } from "../model/types";
 import {
+  applyFillVariables,
   buildFill,
   isReadyForQuickPrint,
   serialCandidates,
@@ -245,13 +246,10 @@ export function FillPrintPanel({ onOpenDesigner, prefill, onPrefillConsumed }: P
    */
   const effectiveVariables = useMemo(() => {
     if (!layout) return {};
-    const base: Record<string, string> = { ...(layout.variables ?? {}) };
-    // 粘贴解析后，即使某列是空的也要覆盖掉示例值，避免把示例当成真实数据打印
-    if (fill && pasteText.trim()) {
-      for (const item of fill.values) {
-        if (item.field.variable) base[item.field.variable] = item.value;
-      }
-    }
+    let base: Record<string, string> = { ...(layout.variables ?? {}) };
+    // 粘贴解析后，即使某列是空的也要覆盖掉示例值，避免把示例当成真实数据打印；
+    // skip 列不填变量，规则统一走 applyFillVariables
+    if (fill && pasteText.trim()) base = applyFillVariables(base, fill.values);
     for (const [key, value] of Object.entries(overrides)) {
       if (value !== undefined) base[key] = value;
     }
@@ -272,11 +270,7 @@ export function FillPrintPanel({ onOpenDesigner, prefill, onPrefillConsumed }: P
       if (ov === undefined) return item;
       return { ...item, value: ov, missing: false };
     });
-    const variables: Record<string, string> = {};
-    for (const item of values) {
-      if (item.field.skip || !item.field.variable) continue;
-      variables[item.field.variable] = item.value;
-    }
+    const variables = applyFillVariables({}, values);
     return { ...fill, values, variables };
   }, [fill, overrides]);
 

@@ -218,11 +218,21 @@ export function layoutGrid(layout: LabelLayout, rc: RenderContext): GridLayoutRe
   let { heights, needs } = computeRows(scale, colWidths);
 
   if (grid.fill && totalAt(heights) <= availH) {
+    /**
+     * 撑满的接受条件必须是两条：整体不超出 **且没有任何一行折行**。
+     * 只看总高度的话，折行只是让行变高、总数照样「放得下」，
+     * 于是字号会被撑到把 `CPU R7-7840` 这种词拆成两行 —— 那才是真的难看。
+     */
+    const fitsUnwrapped = (f: number) => {
+      const probe = computeRows(f, computeCols(f));
+      const noWrap = probe.needs.every((map) => [...map.values()].every((v) => v.rows <= 1));
+      return noWrap && totalAt(probe.heights) <= availH;
+    };
     let lo = 1;
     let hi = grid.maxScale;
     for (let i = 0; i < 16 && hi - lo > 0.005; i++) {
       const mid = (lo + hi) / 2;
-      if (totalAt(computeRows(mid, computeCols(mid)).heights) <= availH) lo = mid;
+      if (fitsUnwrapped(mid)) lo = mid;
       else hi = mid;
     }
     scale = lo;

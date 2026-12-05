@@ -163,10 +163,13 @@ export function notebookTemplate(): LabelLayout {
       CPU: "R7-7840",
       显卡: "4060",
       配置: "16+1T",
-      价格: "5000",
       SN: "QM2HE",
-      回收人: "曹文",
-      备注: "自提 扣AC 修屏",
+      // 这三列在 fields 里是 skip（默认不印）。示例值必须留空，否则
+      // 「打开预览看到 9 行、真机只出 6 行」——预览和打印又不一致了。
+      // 在字段映射里取消忽略后，粘贴的值自然会填进来。
+      价格: "",
+      回收人: "",
+      备注: "",
     },
     fields: buildFields(),
     createdAtMs: now,
