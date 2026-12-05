@@ -32,6 +32,37 @@ export function mmToHundredthsInch(mm: number): number {
   return Math.round((mm / MM_PER_INCH) * 100);
 }
 
+/* ---------------------------------------------------------------------------
+ * 点阵口径。
+ *
+ * 自适应排版只在「整数个点」上搜索字号与位置：40mm @203dpi = 320 点，
+ * 9pt @203dpi = 25.375 点 → 取 25 点。落到小数点上的字号要靠驱动或二值化
+ * 重采样，笔画是 2 点还是 3 点就不由我们决定了。
+ * ------------------------------------------------------------------------- */
+
+/** 毫米 → 点阵（整数） */
+export function mmToDots(mm: number, dpi: number): number {
+  return Math.round(mmToPx(mm, dpi));
+}
+
+/** 点阵 → 毫米 */
+export function dotsToMm(dots: number, dpi: number): number {
+  return (dots / dpi) * MM_PER_INCH;
+}
+
+/** 磅 → 点阵（整数） */
+export function ptToDots(pt: number, dpi: number): number {
+  return Math.round(ptToPx(pt, dpi));
+}
+
+/**
+ * 点阵 → 磅。写回 fontSizePt 用。
+ * 与 ptToDots 互为逆运算且稳定：ptToDots(dotsToPt(n)) === n。
+ */
+export function dotsToPt(dots: number, dpi: number): number {
+  return (dots * PT_PER_INCH) / dpi;
+}
+
 export function clamp(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value;
 }

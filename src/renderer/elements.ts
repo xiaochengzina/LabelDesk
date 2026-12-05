@@ -185,7 +185,7 @@ function roundRectPath(
 }
 
 /** 把一行文字按最大宽度拆成多行（支持显式换行）。 */
-function wrapLines(
+export function wrapLines(
   ctx: CanvasRenderingContext2D,
   text: string,
   maxWidth: number,

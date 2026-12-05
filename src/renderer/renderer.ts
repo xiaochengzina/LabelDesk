@@ -11,6 +11,7 @@
 import type { LabelElement, LabelLayout } from "../model/types";
 import { mmToPx, hitTestRotated, rotatedCorners, type Rect } from "../model/units";
 import { getElementDefinition, type RenderContext } from "./elements";
+import { applyFlowFit } from "./flowfit";
 
 export interface RenderOptions {
   /** 目标 DPI，决定画布像素尺寸 */
@@ -127,7 +128,10 @@ export function renderLayout(
     ctx.translate(offsetX, offsetY);
   }
 
-  for (const element of layout.elements) {
+  // 自适应排布在这里生效：预览、导出 PNG、驱动与原始指令打印都经过本函数，
+  // 所以「量出来的几何」和「打出来的几何」必然是同一份，不存在预览与打印不一致。
+  const elements = layout.fit?.enabled ? applyFlowFit(layout, rc) : layout.elements;
+  for (const element of elements) {
     drawElement(ctx, element, rc);
   }
 

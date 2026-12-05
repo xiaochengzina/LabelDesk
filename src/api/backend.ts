@@ -5,6 +5,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import type { LabelLayout } from "../model/types";
+import { notebookTemplate, NOTEBOOK_TEMPLATE_ID } from "../templates/notebook";
 
 export interface PrinterInfo {
   name: string;
@@ -278,20 +279,51 @@ export function closeQuickMode(): Promise<void> {
 // 模板
 // ---------------------------------------------------------------------------
 
-export function listLayouts(): Promise<LayoutSummary[]> {
-  return call<LayoutSummary[]>("list_layouts");
+/**
+ * 内置版式：随程序发布、不落盘、改不坏。
+ * 每次返回新副本，避免调用方就地改动污染下一次读取。
+ */
+export function builtinLayouts(): LabelLayout[] {
+  return [notebookTemplate()];
+}
+
+function isBuiltin(id: string): boolean {
+  return id === NOTEBOOK_TEMPLATE_ID;
+}
+
+function summaryOf(layout: LabelLayout): LayoutSummary {
+  return {
+    id: layout.id,
+    name: layout.name,
+    filePath: "",
+    widthMm: layout.settings.widthMm,
+    heightMm: layout.settings.heightMm,
+    updatedMs: layout.updatedAtMs,
+    sizeBytes: 0,
+  };
+}
+
+export async function listLayouts(): Promise<LayoutSummary[]> {
+  const stored = await call<LayoutSummary[]>("list_layouts");
+  // 内置的排最前，并挡掉同名磁盘文件（否则会出现两条一样的模板）
+  return [...builtinLayouts().map(summaryOf), ...stored.filter((s) => !isBuiltin(s.id))];
 }
 
 export async function readLayout(id: string): Promise<LabelLayout> {
+  if (isBuiltin(id)) return notebookTemplate();
   const raw = await call<string>("read_layout", { id });
   return JSON.parse(raw) as LabelLayout;
 }
 
-export function saveLayout(id: string, layout: LabelLayout): Promise<string> {
+export async function saveLayout(id: string, layout: LabelLayout): Promise<string> {
+  if (isBuiltin(id)) {
+    throw new Error("内置版式不能直接覆盖，请在「设计模板」里另存为新名称");
+  }
   return call<string>("save_layout", { id, json: JSON.stringify(layout, null, 2) });
 }
 
-export function deleteLayout(id: string): Promise<void> {
+export async function deleteLayout(id: string): Promise<void> {
+  if (isBuiltin(id)) throw new Error("内置版式不能删除");
   return call<void>("delete_layout", { id });
 }
 
